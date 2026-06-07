@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Restore keyboard brightness controls on M-series Macs with a native hidutil LaunchAgent. No Karabiner, no overwritten media keys.">
+    <title>Native Keyboard Brightness Controls for M-Series Macs</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Native Keyboard Brightness home">
+        <span class="brand-mark" aria-hidden="true">Fn</span>
+        <span>Keyboard Brightness Fix</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#install">Install</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#uninstall">Uninstall</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <img src="assets/keyboard-brightness-hero.png" alt="Close-up of a Mac-style keyboard with function keys highlighted" class="hero-image">
+        <div class="hero-content">
+          <p class="eyebrow">Native macOS shortcut</p>
+          <h1 id="hero-title">Restore keyboard brightness keys on M-series Macs</h1>
+          <p class="hero-copy">Use <strong>Fn + F1</strong> and <strong>Fn + F2</strong> to control the keyboard backlight, while keeping the default top-row keys untouched.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#install">Install</a>
+            <a class="button secondary" href="content/article.md">Read article</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="summary-band" aria-label="Shortcut summary">
+        <div class="summary-item">
+          <span>F1 / F2</span>
+          <strong>Screen brightness</strong>
+        </div>
+        <div class="summary-item">
+          <span>Fn + F1</span>
+          <strong>Keyboard dimmer</strong>
+        </div>
+        <div class="summary-item">
+          <span>Fn + F2</span>
+          <strong>Keyboard brighter</strong>
+        </div>
+        <div class="summary-item">
+          <span>F4 / F5</span>
+          <strong>Default behavior</strong>
+        </div>
+      </section>
+
+      <section class="content-section intro">
+        <div>
+          <h2>No Karabiner. No lost media keys.</h2>
+          <p>Modern MacBooks moved keyboard backlight control into Control Center. This project documents a lightweight workaround using the built-in macOS tool <code>hidutil</code>.</p>
+        </div>
+        <div>
+          <p>The trick is to remap the standard function-key layer behind the <code>Fn</code> modifier, instead of overwriting Spotlight, Dictation, Do Not Disturb, or other visible top-row keys.</p>
+        </div>
+      </section>
+
+      <section class="content-section" id="install">
+        <div class="section-heading">
+          <p class="eyebrow">Step-by-step</p>
+          <h2>Install the LaunchAgent</h2>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <h3>Create the file</h3>
+            <pre><code>nano ~/Downloads/com.local.keyboardbrightness.plist</code></pre>
+          </li>
+          <li>
+            <h3>Paste the configuration</h3>
+            <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;
+&lt;dict&gt;
+    &lt;key&gt;Label&lt;/key&gt;
+    &lt;string&gt;com.local.keyboardbrightness&lt;/string&gt;
+    &lt;key&gt;ProgramArguments&lt;/key&gt;
+    &lt;array&gt;
+        &lt;string&gt;/usr/bin/hidutil&lt;/string&gt;
+        &lt;string&gt;property&lt;/string&gt;
+        &lt;string&gt;--set&lt;/string&gt;
+        &lt;string&gt;{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x70000003A,"HIDKeyboardModifierMappingDst":0xFF00000009},{"HIDKeyboardModifierMappingSrc":0x70000003B,"HIDKeyboardModifierMappingDst":0xFF00000008}]}&lt;/string&gt;
+    &lt;/array&gt;
+    &lt;key&gt;RunAtLoad&lt;/key&gt;
+    &lt;true/&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;</code></pre>
+          </li>
+          <li>
+            <h3>Install and load it</h3>
+            <pre><code>mv ~/Downloads/com.local.keyboardbrightness.plist ~/Library/LaunchAgents/
+chmod 644 ~/Library/LaunchAgents/com.local.keyboardbrightness.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.local.keyboardbrightness.plist</code></pre>
+          </li>
+        </ol>
+      </section>
+
+      <section class="content-section split" id="how-it-works">
+        <div>
+          <p class="eyebrow">The trick</p>
+          <h2>Use the hidden F-key layer</h2>
+          <p>When you press a top-row key alone, macOS receives an Apple media-key code. When you press it with <code>Fn</code>, macOS can receive the standard function-key code. This configuration maps standard <code>F1</code> and <code>F2</code> to keyboard brightness actions.</p>
+        </div>
+        <div class="mapping-panel" aria-label="Key mapping">
+          <div>
+            <span>Source</span>
+            <strong>0x70000003A</strong>
+            <small>Standard F1</small>
+          </div>
+          <div>
+            <span>Destination</span>
+            <strong>0xFF00000009</strong>
+            <small>Keyboard brightness down</small>
+          </div>
+          <div>
+            <span>Source</span>
+            <strong>0x70000003B</strong>
+            <small>Standard F2</small>
+          </div>
+          <div>
+            <span>Destination</span>
+            <strong>0xFF00000008</strong>
+            <small>Keyboard brightness up</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-section note-section">
+        <h2>Before you use it</h2>
+        <p>This setup may affect apps that rely on standard <code>F1</code> or <code>F2</code> shortcuts when used through the function layer. It can also behave differently if your keyboard settings make the top row act as standard function keys by default.</p>
+      </section>
+
+      <section class="content-section" id="uninstall">
+        <div class="section-heading">
+          <p class="eyebrow">Rollback</p>
+          <h2>Uninstall</h2>
+        </div>
+        <pre><code>launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.local.keyboardbrightness.plist
+rm ~/Library/LaunchAgents/com.local.keyboardbrightness.plist
+hidutil property --set '{"UserKeyMapping":[]}'</code></pre>
+      </section>
+    </main>
+
+    <footer>
+      <p>Built for people who want a native macOS fix and their default media keys left alone.</p>
+      <a href="https://github.com/">Publish on GitHub</a>
+    </footer>
+  </body>
+</html>
